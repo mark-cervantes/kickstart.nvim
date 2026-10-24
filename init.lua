@@ -91,6 +91,9 @@ vim.o.secure = true
 -- See `:help mapleader`
 --  NOTE: Must happen before plugins are loaded (otherwise wrong leader will be used)
 vim.g.mapleader = ' '
+
+-- Stop leaked LSP file watchers (inotifywait) on Neovim 0.11 — see the file for details
+require 'custom.lsp_watchfiles_fix'
 vim.g.maplocalleader = ' '
 
 -- Set to true if you have a Nerd Font installed and selected in the terminal
