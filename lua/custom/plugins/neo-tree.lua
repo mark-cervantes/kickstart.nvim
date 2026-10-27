@@ -44,7 +44,8 @@ return {
             ['l'] = 'open',
             ['.'] = 'set_root',
             ['R'] = 'refresh',
-            ['P'] = { 'toggle_preview', config = { use_float = true } },
+            -- Floating previews copy buffer text over image.nvim's image buffer.
+            ['P'] = { 'toggle_preview', config = { use_float = false, use_image_nvim = true, use_snacks_image = false } },
           },
         },
         filesystem = {
