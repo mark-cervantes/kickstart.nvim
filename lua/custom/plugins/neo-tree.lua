@@ -44,7 +44,17 @@ return {
             ['l'] = 'open',
             ['.'] = 'set_root',
             ['R'] = 'refresh',
-            ['P'] = { 'toggle_preview', config = { use_float = true } },
+            -- nvim-gfx handles standalone files; image.nvim still previews GIFs.
+            ['P'] = function(state)
+              local node = state.tree:get_node()
+              local path = node and node:get_id() or ''
+              if path:lower():match('%.png$') or path:lower():match('%.jpe?g$') or path:lower():match('%.webp$') then
+                state.commands.open(state)
+              else
+                state.config = { use_float = false, use_image_nvim = true, use_snacks_image = false }
+                state.commands.toggle_preview(state)
+              end
+            end,
           },
         },
         filesystem = {
