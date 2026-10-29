@@ -73,6 +73,9 @@ return {
               ['h'] = 'close_node',
               ['/'] = { 'fuzzy_finder', config = { keep_filter_on_submit = true } },
               ['<esc>'] = 'clear_filter',
+              ['<leader>x'] = { function(state)
+                require('custom.run-script').run(state)
+              end, desc = 'Run selected script' },
             },
           },
         },
