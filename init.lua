@@ -94,6 +94,7 @@ vim.g.mapleader = ' '
 
 -- Stop leaked LSP file watchers (inotifywait) on Neovim 0.11 — see the file for details
 require 'custom.lsp_watchfiles_fix'
+require('custom.review').setup()
 vim.g.maplocalleader = ' '
 
 -- Set to true if you have a Nerd Font installed and selected in the terminal
