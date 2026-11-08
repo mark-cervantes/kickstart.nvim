@@ -236,23 +236,33 @@ function M.list()
   end)
 end
 
-function M.open_snapshot(root, sha, path, line)
-  local code, content = git(root, { 'show', sha .. ':' .. path }, true)
-  if code ~= 0 then
-    notify(('%s does not exist at %s'):format(path, sha:sub(1, 7)), vim.log.levels.WARN)
-    return
-  end
+-- Returns a read-only buffer holding `path` as it was at `sha` (created once, then reused).
+function M.snapshot_buf(root, sha, path)
   local name = ('review://%s/%s'):format(sha:sub(1, 7), path)
   local buf = vim.fn.bufnr(name)
-  if buf == -1 then
-    buf = vim.api.nvim_create_buf(true, true)
-    vim.api.nvim_buf_set_name(buf, name)
-    local lines = vim.split((content:gsub('\n$', '')), '\n', { plain = true })
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-    vim.bo[buf].buftype = 'nofile'
-    vim.bo[buf].modifiable = false
-    vim.bo[buf].filetype = vim.filetype.match { filename = path, contents = lines } or ''
-    vim.b[buf].review = { root = root, sha = sha, path = path }
+  if buf ~= -1 then
+    return buf
+  end
+  local code, content = git(root, { 'show', sha .. ':' .. path }, true)
+  if code ~= 0 then
+    return nil
+  end
+  buf = vim.api.nvim_create_buf(true, true)
+  vim.api.nvim_buf_set_name(buf, name)
+  local lines = vim.split((content:gsub('\n$', '')), '\n', { plain = true })
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].buftype = 'nofile'
+  vim.bo[buf].modifiable = false
+  vim.bo[buf].filetype = vim.filetype.match { filename = path, contents = lines } or ''
+  vim.b[buf].review = { root = root, sha = sha, path = path }
+  return buf
+end
+
+function M.open_snapshot(root, sha, path, line)
+  local buf = M.snapshot_buf(root, sha, path)
+  if not buf then
+    notify(('%s does not exist at %s'):format(path, sha:sub(1, 7)), vim.log.levels.WARN)
+    return
   end
   vim.api.nvim_set_current_buf(buf)
   if line then

@@ -95,6 +95,7 @@ vim.g.mapleader = ' '
 -- Stop leaked LSP file watchers (inotifywait) on Neovim 0.11 — see the file for details
 require 'custom.lsp_watchfiles_fix'
 require('custom.review').setup()
+require('custom.commitview').setup()
 vim.g.maplocalleader = ' '
 
 -- Set to true if you have a Nerd Font installed and selected in the terminal
@@ -361,6 +362,8 @@ require('lazy').setup({
       spec = {
         { '<leader>s', group = '[S]earch' },
         { '<leader>t', group = '[T]oggle' },
+        { '<leader>v', group = '[V]iew commit' },
+        { '<leader>r', group = '[R]eview commits' },
         { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } },
       },
     },
