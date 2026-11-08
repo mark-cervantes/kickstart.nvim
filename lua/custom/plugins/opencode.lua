@@ -17,7 +17,7 @@ return {
 
     -- Recommended/example keymaps.
     vim.keymap.set({ 'n', 'x' }, '<C-a>', function()
-      require('opencode').ask('@this: ', { submit = true })
+      require('opencode').ask '@this: '
     end, { desc = 'Ask opencode' })
     vim.keymap.set({ 'n', 'x' }, '<C-x>', function()
       require('opencode').select()
@@ -25,9 +25,14 @@ return {
     vim.keymap.set({ 'n', 'x' }, 'ga', function()
       require('opencode').prompt '@this'
     end, { desc = 'Add to opencode' })
-    vim.keymap.set({ 'n', 't' }, '<A-o>', function()
-      require('opencode').toggle()
-    end, { desc = 'Toggle opencode' })
+    -- opencode v2 has no `toggle()`: the plugin talks to the background service,
+    -- and the TUI is just `opencode` in a terminal. One terminal per working folder,
+    -- so a commit-worktree tab gets its own opencode.
+    local function toggle_opencode()
+      Snacks.terminal.toggle('opencode', { cwd = vim.fn.getcwd(), win = { position = 'right', width = 0.4 } })
+    end
+    vim.keymap.set({ 'n', 't' }, '<A-o>', toggle_opencode, { desc = 'Toggle opencode' })
+    vim.keymap.set('n', '<leader>ao', toggle_opencode, { desc = 'Toggle opencode' })
     vim.keymap.set('n', '<S-C-u>', function()
       require('opencode').command 'session.half.page.up'
     end, { desc = 'opencode half page up' })
@@ -49,10 +54,10 @@ return {
       end
     end
 
-    -- 3. Re-require and start fresh
+    -- 3. Re-require and open a fresh opencode terminal
     vim.defer_fn(function()
-      local oc = require 'opencode'
-      oc.start()
+      require 'opencode'
+      Snacks.terminal.toggle('opencode', { cwd = vim.fn.getcwd(), win = { position = 'right', width = 0.4 } })
     end, 200)
   end, { desc = 'Hard reset opencode (process + Lua state)' }),
 }
