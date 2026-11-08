@@ -48,9 +48,9 @@ function M.parse(diff)
   return files
 end
 
-local function buffer_for(root, sha, path, same_as_commit)
+local function buffer_for(root, sha, path, same_as_commit, live_root)
   if same_as_commit then
-    local full = root .. '/' .. path
+    local full = (live_root or root) .. '/' .. path
     local buf = vim.fn.bufadd(full)
     if not vim.bo[buf].modified then
       vim.fn.bufload(buf)
@@ -156,19 +156,24 @@ function M.clear()
   M.current = nil
 end
 
--- open(root, sha[, file]): show `sha` against its parent. `file` jumps to that file first.
-function M.open(root, sha, file)
+-- open(root, sha[, file[, mode]]): show `sha` against its parent. `file` jumps to that
+-- file first. mode 'worktree' checks the commit out into a temporary worktree.
+function M.open(root, sha, file, mode)
   if file == '' then
     file = nil
   end
   vim.schedule(function()
     M.hide_lazygit()
-    M.show(root, sha, file)
+    if mode == 'worktree' then
+      M.worktree(root, sha, file)
+    else
+      M.show(root, sha, file)
+    end
   end)
   return 0
 end
 
-function M.show(root, sha, file)
+function M.show(root, sha, file, live_root)
   root = root or vim.fs.root(0, '.git') or vim.uv.cwd()
   local code, full = git(root, { 'rev-parse', '--verify', '--quiet', (sha or 'HEAD') .. '^{commit}' })
   if code ~= 0 then
@@ -191,8 +196,8 @@ function M.show(root, sha, file)
     if f.binary or not (f.path or f.old) then
       skipped = skipped + 1
     elseif f.path then
-      local same = select(1, git(root, { 'diff', '--quiet', sha, '--', f.path })) == 0
-      local buf, live = buffer_for(root, sha, f.path, same)
+      local same = live_root ~= nil or select(1, git(root, { 'diff', '--quiet', sha, '--', f.path })) == 0
+      local buf, live = buffer_for(root, sha, f.path, same, live_root)
       if buf then
         mark(buf, f)
         for _, h in ipairs(f.hunks) do
@@ -252,7 +257,170 @@ function M.show(root, sha, file)
   )
 end
 
-function M.pick()
+-- Temporary worktrees ------------------------------------------------------
+-- A worktree is a second folder holding a commit's real files (language server,
+-- search and running code all work), linked to the same repository. Every one is
+-- removed automatically: when its tab closes, when Neovim exits, or (after a
+-- crash or kill) by the sweep at the next startup. Unsaved work is saved and any
+-- changes are kept as a patch before removal, so nothing is lost silently.
+local state_dir = vim.fs.joinpath(vim.fn.stdpath 'state', 'commit-worktrees')
+local owners_dir = vim.fs.joinpath(state_dir, '.owners')
+local rescue_dir = vim.fs.joinpath(state_dir, 'rescued')
+local RESCUE_KEEP_DAYS = 30
+local tracked = {} -- dir -> { tab, root, sha }
+
+local function owner_file(dir)
+  return vim.fs.joinpath(owners_dir, vim.fs.basename(dir) .. '.json')
+end
+
+local function under(name, dir)
+  return name == dir or name:sub(1, #dir + 1) == dir .. '/'
+end
+
+local function remove_worktree(dir, root)
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if under(vim.api.nvim_buf_get_name(buf), dir) and vim.bo[buf].modified and vim.bo[buf].buftype == '' then
+      pcall(vim.api.nvim_buf_call, buf, function()
+        vim.cmd 'silent! noautocmd write'
+      end)
+    end
+  end
+  for _, client in ipairs(vim.lsp.get_clients()) do
+    if client.root_dir and under(client.root_dir, dir) then
+      pcall(function()
+        client:stop(true)
+      end)
+    end
+  end
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if under(vim.api.nvim_buf_get_name(buf), dir) then
+      pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    end
+  end
+
+  if vim.uv.fs_stat(dir) then
+    git(dir, { 'add', '-A', '--', '.', ':(exclude)node_modules' })
+    local _, _, patch = git(dir, { 'diff', '--cached', '--binary', 'HEAD' })
+    if patch ~= '' then
+      vim.fn.mkdir(rescue_dir, 'p')
+      local file = vim.fs.joinpath(rescue_dir, ('%s-%s.patch'):format(vim.fs.basename(dir), os.date '%Y%m%d-%H%M%S'))
+      vim.fn.writefile(vim.split(patch, '\n', { plain = true }), file, 'b')
+      notify('Your changes in the temporary worktree were saved as a patch (apply with: git apply ' .. file .. ')', vim.log.levels.WARN)
+    end
+    if git(root, { 'worktree', 'remove', '--force', dir }) ~= 0 then
+      vim.fn.delete(dir, 'rf')
+      git(root, { 'worktree', 'prune' })
+    end
+  else
+    git(root, { 'worktree', 'prune' })
+  end
+  vim.fn.delete(owner_file(dir))
+  tracked[dir] = nil
+end
+
+local function owner_alive(pid)
+  if pid == vim.uv.os_getpid() then
+    return true
+  end
+  if not pid or vim.uv.kill(pid, 0) ~= 0 then
+    return false
+  end
+  local f = io.open(('/proc/%d/cmdline'):format(pid), 'rb')
+  if not f then
+    return false
+  end
+  local cmdline = f:read 'a' or ''
+  f:close()
+  return cmdline:find('nvim', 1, true) ~= nil
+end
+
+-- Removes worktrees (and old rescue patches) left behind by sessions that died.
+function M.sweep()
+  local scan = vim.uv.fs_scandir(owners_dir)
+  while scan do
+    local name = vim.uv.fs_scandir_next(scan)
+    if not name then
+      break
+    end
+    local path = vim.fs.joinpath(owners_dir, name)
+    local ok, info = pcall(function()
+      return vim.json.decode(table.concat(vim.fn.readfile(path), '\n'))
+    end)
+    if not ok or type(info) ~= 'table' then
+      vim.fn.delete(path)
+    elseif not owner_alive(info.pid) then
+      remove_worktree(info.dir, info.root)
+    end
+  end
+  local old = vim.uv.fs_scandir(rescue_dir)
+  while old do
+    local name = vim.uv.fs_scandir_next(old)
+    if not name then
+      break
+    end
+    local path = vim.fs.joinpath(rescue_dir, name)
+    local stat = vim.uv.fs_stat(path)
+    if stat and os.time() - stat.mtime.sec > RESCUE_KEEP_DAYS * 86400 then
+      vim.fn.delete(path)
+    end
+  end
+end
+
+function M.worktree(root, sha, file)
+  root = root or vim.fs.root(0, '.git') or vim.uv.cwd()
+  local code, full = git(root, { 'rev-parse', '--verify', '--quiet', (sha or 'HEAD') .. '^{commit}' })
+  if code ~= 0 then
+    notify('Unknown commit: ' .. tostring(sha), vim.log.levels.ERROR)
+    return
+  end
+  sha = full
+  for dir, t in pairs(tracked) do
+    if t.sha == sha and t.root == root and vim.api.nvim_tabpage_is_valid(t.tab) then
+      vim.api.nvim_set_current_tabpage(t.tab)
+      M.show(root, sha, file, dir)
+      return
+    end
+  end
+
+  local dir = vim.fs.joinpath(state_dir, ('%s-%s-%d'):format(vim.fs.basename(root), sha:sub(1, 7), vim.uv.os_getpid()))
+  vim.fn.mkdir(owners_dir, 'p')
+  vim.fn.writefile({ vim.json.encode { pid = vim.uv.os_getpid(), root = root, dir = dir } }, owner_file(dir))
+  notify('Creating worktree for ' .. sha:sub(1, 7) .. ' ...')
+  vim.system({ 'git', '-C', root, 'worktree', 'add', '--detach', '--quiet', dir, sha }, { text = true }, function(res)
+    vim.schedule(function()
+      if res.code ~= 0 then
+        vim.fn.delete(owner_file(dir))
+        notify('Could not create worktree: ' .. vim.trim(res.stderr or ''), vim.log.levels.ERROR)
+        return
+      end
+      local modules = root .. '/node_modules'
+      if vim.uv.fs_stat(modules) and not vim.uv.fs_lstat(dir .. '/node_modules') then
+        vim.uv.fs_symlink(modules, dir .. '/node_modules')
+      end
+      vim.cmd 'tabnew'
+      vim.cmd('tcd ' .. vim.fn.fnameescape(dir))
+      tracked[dir] = { tab = vim.api.nvim_get_current_tabpage(), root = root, sha = sha }
+      M.show(root, sha, file, dir)
+    end)
+  end)
+end
+
+-- Closes the current tab if it is a temporary worktree (cleanup then runs by itself).
+function M.close_worktree()
+  local tab = vim.api.nvim_get_current_tabpage()
+  for _, t in pairs(tracked) do
+    if t.tab == tab then
+      if #vim.api.nvim_list_tabpages() == 1 then
+        vim.cmd 'tabnew'
+      end
+      vim.cmd(('tabclose %d'):format(vim.api.nvim_tabpage_get_number(tab)))
+      return
+    end
+  end
+  notify 'This tab is not a temporary worktree'
+end
+
+function M.pick(mode)
   local root = vim.fs.root(0, '.git') or vim.uv.cwd()
   local _, out = git(root, { 'log', '-40', '--format=%H%x09%h  %s  (%an, %ar)' })
   local rows = {}
@@ -261,13 +429,17 @@ function M.pick()
     rows[#rows + 1] = { sha = sha, label = label }
   end
   vim.ui.select(rows, {
-    prompt = 'View commit',
+    prompt = mode == 'worktree' and 'Check out commit into a temporary worktree' or 'View commit',
     format_item = function(r)
       return r.label
     end,
   }, function(choice)
     if choice then
-      M.show(root, choice.sha)
+      if mode == 'worktree' then
+        M.worktree(root, choice.sha)
+      else
+        M.show(root, choice.sha)
+      end
     end
   end)
 end
@@ -277,13 +449,50 @@ function M.setup()
   cmd('CommitView', function(o)
     M.show(nil, o.args ~= '' and o.args or 'HEAD')
   end, { nargs = '?', desc = 'View a commit (default HEAD) as code with inline change marks' })
-  cmd('CommitViewPick', M.pick, { desc = 'Pick a recent commit to view' })
+  cmd('CommitViewPick', function()
+    M.pick()
+  end, { desc = 'Pick a recent commit to view' })
   cmd('CommitViewClear', M.clear, { desc = 'Remove CommitView change marks' })
+  cmd('CommitWorktree', function(o)
+    M.worktree(nil, o.args ~= '' and o.args or 'HEAD')
+  end, { nargs = '?', desc = 'Check a commit out into a temporary worktree tab (auto-removed)' })
+  cmd('CommitWorktreeClose', M.close_worktree, { desc = 'Close this temporary worktree tab and remove it' })
+  cmd('CommitWorktreeSweep', M.sweep, { desc = 'Remove worktrees left by dead Neovim sessions (runs at startup)' })
+
   vim.keymap.set('n', '<leader>vc', function()
     M.show(nil, 'HEAD')
   end, { desc = 'View: current [c]ommit (HEAD) as code' })
-  vim.keymap.set('n', '<leader>vp', M.pick, { desc = 'View: [p]ick a commit' })
+  vim.keymap.set('n', '<leader>vp', function()
+    M.pick()
+  end, { desc = 'View: [p]ick a commit' })
+  vim.keymap.set('n', '<leader>vw', function()
+    M.pick 'worktree'
+  end, { desc = 'View: pick a commit into a temporary [w]orktree' })
+  vim.keymap.set('n', '<leader>vx', M.close_worktree, { desc = 'View: close temporary worktree' })
   vim.keymap.set('n', '<leader>vq', M.clear, { desc = 'View: clear change marks' })
+
+  local group = vim.api.nvim_create_augroup('commitview-worktrees', { clear = true })
+  vim.api.nvim_create_autocmd('TabClosed', {
+    group = group,
+    callback = function()
+      vim.schedule(function()
+        for dir, t in pairs(vim.deepcopy(tracked)) do
+          if not vim.api.nvim_tabpage_is_valid(t.tab) then
+            remove_worktree(dir, t.root)
+          end
+        end
+      end)
+    end,
+  })
+  vim.api.nvim_create_autocmd('VimLeavePre', {
+    group = group,
+    callback = function()
+      for dir, t in pairs(vim.deepcopy(tracked)) do
+        remove_worktree(dir, t.root)
+      end
+    end,
+  })
+  vim.defer_fn(M.sweep, 1500)
 end
 
 return M
