@@ -2,9 +2,14 @@ return {
   {
     "3rd/image.nvim",
     dependencies = { "nvim-lua/plenary.nvim" },
+    build = false, -- The ImageMagick CLI processor does not need LuaRocks.
     config = function()
+      if vim.uv.guess_handle(1) ~= "tty" then
+        return
+      end
       require("image").setup({
         backend = "kitty",
+        processor = "magick_cli",
         integrations = {
           markdown = {
             enabled = true,
