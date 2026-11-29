@@ -1,6 +1,4 @@
--- ~/.config/nvim/lua/plugins/neo-tree.lua
 return {
-  -- neo-tree
   {
     'nvim-neo-tree/neo-tree.nvim',
     branch = 'v3.x',
@@ -10,11 +8,24 @@ return {
       'nvim-tree/nvim-web-devicons',
     },
     config = function()
-      require('neo-tree').setup {
+      local neo_tree = require 'neo-tree'
+      local neo_tree_command = require 'neo-tree.command'
+
+      neo_tree.setup {
         close_if_last_window = true,
         popup_border_style = 'rounded',
         enable_git_status = true,
         enable_diagnostics = true,
+        sources = { 'filesystem', 'buffers', 'git_status' },
+        source_selector = {
+          winbar = true,
+          statusline = false,
+          sources = {
+            { source = 'filesystem', display_name = '󰉓 Files' },
+            { source = 'buffers', display_name = '󰈚 Buffers' },
+            { source = 'git_status', display_name = '󰊢 Git' },
+          },
+        },
         default_component_configs = {
           icon = {
             folder_closed = '󰉋',
@@ -79,14 +90,50 @@ return {
             },
           },
         },
+        git_status = {
+          window = {
+            position = 'float',
+            mappings = {
+              ['A'] = 'git_add_all',
+              ['ga'] = 'git_add_file',
+              ['gu'] = 'git_unstage_file',
+              ['gr'] = 'git_revert_file',
+            },
+          },
+        },
       }
 
-      -- toggle mapping
-      vim.keymap.set('n', '<leader>e', ':Neotree toggle<CR>', { noremap = true, silent = true })
+      local function open_left_source(source, opts)
+        neo_tree_command.execute(vim.tbl_extend('force', {
+          action = 'focus',
+          source = source,
+          position = 'left',
+        }, opts or {}))
+      end
+
+      vim.keymap.set('n', '<leader>e', function()
+        open_left_source('filesystem', { toggle = true, reveal = true })
+      end, { noremap = true, silent = true, desc = 'Explorer: toggle filesystem' })
+
+      vim.keymap.set('n', '<leader>ge', function()
+        open_left_source('filesystem', { toggle = true, reveal = true })
+      end, { noremap = true, silent = true, desc = 'Git: open filesystem tree' })
+
+      vim.keymap.set('n', '<leader>gE', function()
+        open_left_source('filesystem', { reveal = true })
+      end, { noremap = true, silent = true, desc = 'Git: reveal current file in tree' })
+
+      vim.keymap.set('n', '<leader>gt', function()
+        neo_tree_command.execute {
+          action = 'focus',
+          source = 'git_status',
+          position = 'float',
+          toggle = true,
+        }
+      end, { noremap = true, silent = true, desc = 'Git: Neo-tree git status (float)' })
     end,
   },
 
-  -- lsp file operations (works well with neo-tree)
   {
     'antosha417/nvim-lsp-file-operations',
     dependencies = {
@@ -98,7 +145,6 @@ return {
     end,
   },
 
-  -- window picker
   {
     's1n7ax/nvim-window-picker',
     version = '2.*',
