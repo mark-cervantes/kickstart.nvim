@@ -1,7 +1,18 @@
 return {
   'coder/claudecode.nvim',
   dependencies = { 'folke/snacks.nvim' },
-  config = true,
+  opts = {
+    terminal = {
+      cwd_provider = function(ctx)
+        return require('custom.workspace').root(ctx.cwd)
+      end,
+      snacks_win_opts = {
+        on_win = function(win)
+          require('custom.workspace').agent_pane(win, 'Claude')
+        end,
+      },
+    },
+  },
   keys = {
     { '<leader>a', nil, desc = '[A]I agents' },
     { '<A-c>', '<cmd>ClaudeCode<cr>', mode = { 'n', 't' }, desc = 'Toggle Claude' },

@@ -15,8 +15,8 @@ Native alternatives are included below.
 ## 1. “I don’t understand this code. I want an explanation, not an edit.”
 
 1. `Space s g` searches for a string you recognize, such as the error message.
-   Select a result with `Enter`. Search starts in the current working directory;
-   use `:pwd` if the results look too narrow.
+   Select a result with `Enter`. Search starts beside the current file;
+   use `:Telescope live_grep` to search from the worktree root instead.
 2. On the relevant symbol use `grd` for its definition, `gri` for implementations,
    or `grr` for callers and other references. `Ctrl+o` retraces a jump. These
    mappings need an attached language server; text search also works without one.
@@ -109,13 +109,11 @@ Run the same test at both revisions and record the difference. Stop any agent
 still using the temporary directory before `Space v x` closes it. Use a named
 branch and a commit for work you intend to keep.
 
-### Two limitations worth knowing
+### Working in more than one checkout
 
-- Opening a file changes Neovim’s working directory. OpenCode terminals use the
-  current directory; the LazyGit wrapper reuses one terminal only while that
-  directory is unchanged. Moving from `src/` to `tests/` can change the agent
-  session or recreate LazyGit. `:OpencodeHardReset` currently matches processes
-  by name, so it is unsuitable for restarting just one concurrent session.
+- OpenCode and LazyGit keep one terminal per worktree. See the
+  [worktree session guide](worktree-sessions.md) for navigation, scoped restart,
+  and how to confirm Claude’s workspace.
 - Git worktrees isolate tracked files, not every runtime resource. This
   implementation can link `node_modules` from the original checkout. Check
   dependencies and use test-owned databases and ports before comparing runtimes.

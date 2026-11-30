@@ -213,17 +213,20 @@ vim.keymap.set('t', '<C-h>', [[<C-\><C-n><C-w>h]], { desc = 'Leave terminal, foc
 --  Try it with `yap` in normal mode
 --  See `:help vim.highlight.on_yank()`
 --
-vim.api.nvim_create_autocmd('BufEnter', {
+vim.api.nvim_create_autocmd({ 'BufEnter', 'VimEnter' }, {
   group = vim.api.nvim_create_augroup('kickstart-autoroot', { clear = true }),
   callback = function()
     local path = vim.api.nvim_buf_get_name(0)
-    if path == '' or vim.bo.buftype ~= '' then
+    if vim.bo.buftype ~= '' or path:match '^%a[%w+.-]*://' then
       return
     end
-    local dir = vim.fn.fnamemodify(path, ':p:h')
-    -- If it's a valid directory, change to it
+    local dir = path == '' and vim.fn.getcwd() or vim.fn.fnamemodify(path, ':p:h')
     if vim.fn.isdirectory(dir) == 1 then
-      vim.api.nvim_set_current_dir(dir)
+      -- opencode.nvim uses Neovim's cwd for both request routing and file references.
+      local root = require('custom.workspace').root(dir)
+      if root ~= vim.fn.getcwd() or vim.fn.haslocaldir(-1, 0) == 0 then
+        vim.cmd.tcd(vim.fn.fnameescape(root))
+      end
     end
   end,
 })
