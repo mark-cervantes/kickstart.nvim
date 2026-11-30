@@ -1,8 +1,11 @@
-# kickstart.nvim — Mark’s Neovim config
+# kickstart.nvim — a personal AI-native software engineering workflow
 
-A personal fork of [nvim-lua/kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim)
-for editing, reviewing Git changes, and running coding agents inside Neovim.
-The original annotated setup still lives in [`init.lua`](init.lua); fork-specific
+Built on [nvim-lua/kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim),
+this setup brings coding agents, editing, and Git review into one Neovim session.
+Work with Claude Code or OpenCode beside your code, inspect changes inline, and
+explore commits in temporary Git worktrees.
+
+The original annotated setup lives in [`init.lua`](init.lua); fork-specific
 plugins and workflows live in [`lua/custom/`](lua/custom/).
 
 ## What this fork adds
