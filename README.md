@@ -11,6 +11,7 @@ plugins and workflows live in [`lua/custom/`](lua/custom/).
 **Start with a task:** [Trace unfamiliar code, fix a bug, ship a feature, or review
 an agent’s commits](doc/use-cases.md). For changes we could make to the workbench,
 see [workflow proposals and their trade-offs](doc/workflow-proposals.md).
+For the installed worktree workflow, see [keep an agent and LazyGit open while navigating](doc/worktree-sessions.md).
 
 ## What this fork adds
 
@@ -22,7 +23,7 @@ see [workflow proposals and their trade-offs](doc/workflow-proposals.md).
 | Terminal and agents | ToggleTerm adds floating and split terminals, with shortcuts for creating and navigating them. Claude Code and OpenCode each have their own editor integration. |
 | Markdown and images | Render Markdown inline, or open a separate browser preview for each Markdown buffer. The statusline shows a Markdown word count. Image previews use Kitty graphics; a separate local viewer handles standalone images. |
 | Theme | GitHub colorblind light and dark themes replace Tokyo Night. Auto Dark Mode follows supported system themes and syncs the LazyGit theme when its companion files are installed. |
-| Editing and tools | Enables Kickstart's optional debugger, indent guides, autopairs, lint integration, and Git hunk shortcuts. Adds Go and Python language tooling, manual Blink completion, and trusted project-local `.nvim.lua` files. The working directory follows the active file’s directory, which is where Telescope searches by default. |
+| Editing and tools | Enables Kickstart's optional debugger, indent guides, autopairs, lint integration, and Git hunk shortcuts. Adds Go and Python language tooling, manual Blink completion, and trusted project-local `.nvim.lua` files. OpenCode and LazyGit use the worktree root; the file and text search shortcuts still start beside the active file. |
 
 [`lazy-lock.json`](lazy-lock.json) records plugin revisions so the same
 configuration can be reproduced across machines.

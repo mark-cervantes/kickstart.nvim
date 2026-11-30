@@ -25,12 +25,32 @@ return {
     vim.keymap.set({ 'n', 'x' }, 'ga', function()
       require('opencode').prompt '@this'
     end, { desc = 'Add to opencode' })
-    -- opencode v2 has no `toggle()`: the plugin talks to the background service,
-    -- and the TUI is just `opencode` in a terminal. One terminal per working folder,
-    -- so a commit-worktree tab gets its own opencode.
-    local function toggle_opencode()
-      Snacks.terminal.toggle('opencode', { cwd = vim.fn.getcwd(), win = { position = 'right', width = 0.4 } })
+    local workspace = require 'custom.workspace'
+    local function terminal_options()
+      local root = workspace.root()
+      return {
+        cwd = root,
+        count = 1,
+        win = {
+          position = 'right',
+          width = 0.4,
+          on_win = function(win)
+            workspace.agent_pane(win, 'OpenCode')
+          end,
+        },
+      }
     end
+    local function toggle_opencode()
+      Snacks.terminal.toggle('opencode', terminal_options())
+    end
+    vim.api.nvim_create_user_command('OpencodeHardReset', function()
+      local opts = terminal_options()
+      local term = Snacks.terminal.get('opencode', { cwd = opts.cwd, count = 1, create = false })
+      if term then
+        term:close() -- Wiping this owned terminal stops its job, not the shared service.
+      end
+      Snacks.terminal.get('opencode', opts)
+    end, { desc = 'Restart only this worktree’s OpenCode terminal' })
     vim.keymap.set({ 'n', 't' }, '<A-o>', toggle_opencode, { desc = 'Toggle opencode' })
     vim.keymap.set('n', '<leader>ao', toggle_opencode, { desc = 'Toggle opencode' })
     vim.keymap.set('n', '<S-C-u>', function()
@@ -43,21 +63,4 @@ return {
     vim.keymap.set('n', '+', '<C-a>', { desc = 'Increment', noremap = true })
     vim.keymap.set('n', '-', '<C-x>', { desc = 'Decrement', noremap = true })
   end,
-  vim.api.nvim_create_user_command('OpencodeHardReset', function()
-    -- 1. Kill any real processes
-    vim.fn.system { 'pkill', '-f', 'opencode' }
-
-    -- 2. Clear opencode.nvim internal module cache
-    for k in pairs(package.loaded) do
-      if k:match '^opencode' then
-        package.loaded[k] = nil
-      end
-    end
-
-    -- 3. Re-require and open a fresh opencode terminal
-    vim.defer_fn(function()
-      require 'opencode'
-      Snacks.terminal.toggle('opencode', { cwd = vim.fn.getcwd(), win = { position = 'right', width = 0.4 } })
-    end, 200)
-  end, { desc = 'Hard reset opencode (process + Lua state)' }),
 }

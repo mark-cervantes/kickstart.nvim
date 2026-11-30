@@ -141,9 +141,9 @@ local function code_window()
   vim.cmd 'botright vsplit'
 end
 
-function M.hide_lazygit()
+function M.hide_lazygit(root)
   pcall(function()
-    require('custom.lazygit').hide()
+    require('custom.lazygit').hide(root)
   end)
 end
 
@@ -163,7 +163,7 @@ function M.open(root, sha, file, mode)
     file = nil
   end
   vim.schedule(function()
-    M.hide_lazygit()
+    M.hide_lazygit(root)
     if mode == 'worktree' then
       M.worktree(root, sha, file)
     else

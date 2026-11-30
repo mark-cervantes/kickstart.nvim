@@ -1,26 +1,14 @@
 # Workflows to consider — decision guide
 
-These are design options. **None of the proposed commands or bindings below is
-installed.** Try the corresponding [current recipe](use-cases.md) first. The
+Stable workspaces (option 1) are installed; options 2–4 remain proposals.
+Try the corresponding [current recipe](use-cases.md) first. The
 useful question is which handoff costs you time, not which plugin is missing.
 
-## 1. “Let an agent work while I navigate” — implement first
+## 1. “Let an agent work while I navigate” — installed
 
-**Desired interaction:** `Space a o` in `src/`, edit a test in `tests/`, press
-`Space a o` again: same conversation. `Space g g` should likewise keep the
-selected commit. Open a second worktree: different session and Git view.
-
-**Implementation:** resolve the worktree root once per launch (with a directory
-fallback outside Git), use it to key OpenCode terminals and LazyGit instances,
-and display the root/branch in the pane title. Replace the process-name reset
-with a command that stops only the owned terminal job. For Claude, show or
-confirm its workspace before resuming; don’t promise isolation the provider
-hasn’t demonstrated. Leave buffer-relative search and script execution alone.
-
-**Decision:** no extra plugin or new daily shortcut. The cost is keeping
-per-worktree terminal state and clearing it when a job exits. Accept only if
-two nested folders share a session, two worktrees do not, and restarting one
-leaves the other running. This also benefits users who never open an AI agent.
+See the [installed guide](worktree-sessions.md). OpenCode and LazyGit reuse
+their terminals across folders in one checkout. The existing restart command
+now replaces only the selected worktree’s OpenCode terminal.
 
 ## 2. “Give the agent my actual failing check” — prototype second
 
@@ -67,9 +55,9 @@ and a stacked branch whose intended review base is neither.
 
 ## Suggested decision
 
-Choose **1 alone** if your daily irritation is “where is my agent actually
-working?” Choose **1 + a one-project trial of 2** if you regularly copy the same
-test failures between panes. Keep **3 manual** and **4 mostly as-is**. Neither
+Try the installed worktree sessions first. Consider **a one-project trial of 2**
+if you regularly copy the same test failures between panes. Keep **3 manual**
+and **4 mostly as-is**. Neither
 multiple agents nor a new framework is necessary for the basic loop: specify
 one observable outcome, make a change, independently rerun the check, and choose
 what to commit.

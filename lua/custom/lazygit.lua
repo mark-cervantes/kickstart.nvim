@@ -5,17 +5,13 @@ local theme_active = vim.fs.normalize '~/.config/lazygit/theme-active.yml'
 
 -- One LazyGit per working directory: hiding the float keeps it running, so
 -- reopening returns to the same panel, commit and selection.
-local term, term_dir
+local terminals = {}
+local workspace = require 'custom.workspace'
 
 function M.open()
   local Terminal = require('toggleterm.terminal').Terminal
-  local dir = vim.fn.getcwd()
-  if term and term_dir ~= dir then
-    pcall(function()
-      term:shutdown()
-    end)
-    term = nil
-  end
+  local dir = workspace.root()
+  local term = terminals[dir]
   if not term then
     local cmd = ('lazygit --use-config-file %s'):format(vim.fn.shellescape(base_config .. ',' .. theme_active))
     local this
@@ -25,17 +21,20 @@ function M.open()
       direction = 'float',
       hidden = true,
       on_exit = function()
-        if term == this then
-          term = nil
+        if terminals[dir] == this then
+          terminals[dir] = nil
         end
       end,
     }
-    term, term_dir = this, dir
+    terminals[dir] = this
+    term = this
   end
+  term.display_name = 'LazyGit · ' .. workspace.label(dir)
   term:toggle()
 end
 
-function M.hide()
+function M.hide(root)
+  local term = terminals[workspace.root(root)]
   if term and term:is_open() then
     term:close()
   end
