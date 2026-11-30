@@ -9,8 +9,8 @@ The original annotated setup lives in [`init.lua`](init.lua); fork-specific
 plugins and workflows live in [`lua/custom/`](lua/custom/).
 
 **Start with a task:** [Trace unfamiliar code, fix a bug, ship a feature, or review
-an agent’s commits](doc/use-cases.md). For changes we could make to the workbench,
-see [workflow proposals and their trade-offs](doc/workflow-proposals.md).
+an agent’s commits](doc/use-cases.md). For commands, examples and troubleshooting,
+see the [installed engineering workflows](doc/engineering-workflows.md).
 For the installed worktree workflow, see [keep an agent and LazyGit open while navigating](doc/worktree-sessions.md).
 
 ## What this fork adds
@@ -85,6 +85,9 @@ you intend to change the plugin versions.
 
 | Shortcut | Action |
 | --- | --- |
+| `Space c k` / `Space c l` | Choose a worktree check / rerun it |
+| Visual `Space a h` | Preview selected lines and a task for Claude Code or OpenCode |
+| `Space d m` / `:ReviewDiff <base>` | Compare this branch with its remote default / an explicit review base |
 | `Space e` / `Space g t` | Toggle the file explorer / open the floating Git status tree |
 | `Space x` in Neo-tree | Run the selected script in a bottom terminal split |
 | `Space g s` / `Space g g` | Open Fugitive Git status / open LazyGit |

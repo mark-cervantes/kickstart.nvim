@@ -20,7 +20,7 @@ Native alternatives are included below.
 2. On the relevant symbol use `grd` for its definition, `gri` for implementations,
    or `grr` for callers and other references. `Ctrl+o` retraces a jump. These
    mappings need an attached language server; text search also works without one.
-3. Press `V`, extend the selection with `j`, then press `Ctrl+a`. In the
+3. Press `V`, extend the selection with `j`, then press `Space a q`. In the
    OpenCode prompt, keep `@this` and add: **“Trace this error back to its caller.
    Cite the file and function for each step. Don’t edit.”** Submit with `Enter`.
    For Claude, open it with `Space a c`, return to the editor, select the lines
@@ -30,16 +30,15 @@ Native alternatives are included below.
 
 ## 2. “A test fails. Help me diagnose and fix that one behavior.”
 
-1. `Alt+t` opens a terminal. Run `git rev-parse --show-toplevel`, then run the
-   project’s failing command from the intended directory. Keep the command,
-   expected result and first relevant failure. `Alt+t` hides the terminal.
+1. `Space c k` runs a project check from the worktree root. Capture the
+   expected result and the first relevant failure. `:CheckOutput` opens its log.
 2. Find the failing assertion with `Space s f` or `Space s g`. Select it with
-   `V`, press `Ctrl+a`, and add to `@this`: **“This command fails: … Expected …
+   `V`, press `Space a q`, and add to `@this`: **“This command fails: … Expected …
    Got … What distinguishes a bug in the implementation from a bad test?
-   Propose the smallest check before editing.”** Use `@diagnostics` for editor
-   diagnostics; terminal test output must be supplied separately.
+   Propose the smallest check before editing.”** Alternatively, `:CheckSend`
+   prepares a failure for either agent; `:AgentDiagnostic` prepares a diagnostic.
 3. After confirming the cause, ask the agent for the bounded change. Save any
-   edits you own, then rerun the **same command** in the terminal. A plausible
+   edits you own, then rerun the **same command** with `Space c l`. A plausible
    explanation or a different green test does not establish the fix.
 4. `Space d w` opens the working-tree diff; `Space d q` closes it. In a changed
    file, `]c` moves to a hunk, `Space h p` previews it and `Space h s` stages it.
@@ -57,7 +56,9 @@ Native alternatives are included below.
    there is no need to create a second planning document.
 3. Continue with Claude or use `Space a o` to open OpenCode. If switching,
    give the implementer the **spec path, exact scope and test command**; the two
-   tools do not share a conversation. Request changes without staging or committing.
+   tools do not share a conversation. Select relevant lines, press `Space a h`,
+   choose the implementer and preview the task before transferring it.
+   Request changes without staging or committing.
    In a right-hand agent terminal, `Ctrl+h` returns to the editor on the left.
 4. Run the acceptance examples. `Space d w` is for reading the patch across
    files; use `Ctrl+w` then `=` if an added/deleted file leaves the panes awkward.
@@ -85,8 +86,8 @@ Native alternatives are included below.
 4. Merge commits themselves are skipped by the queue. To check a merge
    resolution, run `:DiffviewOpen <merge-sha>^1..<merge-sha>` with the real SHA
    and inspect the integrated result against its first parent. For branch-wide
-   review, use the actual base (`:DiffviewOpen origin/master...HEAD` in this
-   repo); the current `Space d m` binding assumes `origin/main`.
+   review, `Space d m` detects the remote default; use `:ReviewDiff <base>`
+   when reviewing a stacked branch against its parent.
 
 ## 5. “Did this regression exist before? I need the old code, maybe a real checkout.”
 
