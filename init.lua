@@ -96,6 +96,11 @@ vim.g.mapleader = ' '
 require 'custom.lsp_watchfiles_fix'
 require('custom.review').setup()
 require('custom.commitview').setup()
+require('custom.checks').setup()
+require('custom.agent_send').setup()
+vim.api.nvim_create_user_command('ReviewDiff', function(opts)
+  require('custom.branch_diff').open(opts.args)
+end, { nargs = '?', desc = 'Review this branch against an optional base ref' })
 vim.g.maplocalleader = ' '
 
 -- Set to true if you have a Nerd Font installed and selected in the terminal

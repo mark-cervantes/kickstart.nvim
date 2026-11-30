@@ -60,7 +60,7 @@ return {
     keys = {
       { '<leader>do', '<cmd>DiffviewOpen<cr>', desc = 'Open diffview' },
       { '<leader>dw', '<cmd>DiffviewOpen<cr>', desc = 'Diff working tree' },
-      { '<leader>dm', '<cmd>DiffviewOpen origin/main...HEAD<cr>', desc = 'Review branch vs origin/main' },
+      { '<leader>dm', '<cmd>ReviewDiff<cr>', desc = 'Review branch against remote default' },
       { '<leader>dh', '<cmd>DiffviewFileHistory %<cr>', desc = 'File history' },
       { '<leader>dH', '<cmd>DiffviewFileHistory<cr>', desc = 'Repo history' },
       { '<leader>dq', '<cmd>DiffviewClose<cr>', desc = 'Close diffview' },

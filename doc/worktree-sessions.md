@@ -13,7 +13,7 @@
    Quitting the LazyGit program instead starts a fresh one next time.
 
 `:pwd` in a regular file shows the worktree root. OpenCode uses that directory
-both to launch its terminal and to route editor prompts such as `Ctrl+a`. Its
+both to launch its terminal and to route editor prompts such as `Space a q`. Its
 plugin targets the most recently updated OpenCode session in that directory;
 if you run multiple conversations **in the same worktree**, confirm which one
 is active before sending context. Search stays local: `Space s f`, `Space s g`,
