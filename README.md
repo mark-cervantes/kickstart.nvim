@@ -1,4 +1,4 @@
-# kickstart.nvim — a personal AI-native software engineering workflow
+# Mark’s Neovim workbench
 
 Built on [nvim-lua/kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim),
 this setup brings coding agents, editing, and Git review into one Neovim session.
@@ -8,11 +8,15 @@ explore commits in temporary Git worktrees.
 The original annotated setup lives in [`init.lua`](init.lua); fork-specific
 plugins and workflows live in [`lua/custom/`](lua/custom/).
 
+**Start with a task:** [Trace unfamiliar code, fix a bug, ship a feature, or review
+an agent’s commits](doc/use-cases.md). For changes we could make to the workbench,
+see [workflow proposals and their trade-offs](doc/workflow-proposals.md).
+
 ## What this fork adds
 
 | Area | What's different from upstream Kickstart |
 | --- | --- |
-| Git and diffs | Fugitive for status, commits, and blame; Diffview for working-tree diffs and file history. Added/deleted files collapse the empty side; `Ctrl+w` then `=` rebalances the panes. |
+| Git and diffs | LazyGit for staging and commits, with `O` and `E` to open history back in Neovim; Fugitive for Git commands; Diffview for working-tree diffs and file history. Added/deleted files collapse the empty side; `Ctrl+w` then `=` rebalances the panes. |
 | Commit review | View a commit as code with inline change marks, step through a review queue with saved progress, or explore a commit in a temporary Git worktree without switching your main checkout. |
 | File explorer | Neo-tree has filesystem, buffer, and Git status views. It follows the current file, supports in-tree fuzzy filtering, and runs a selected script in a terminal split. |
 | Terminal and agents | ToggleTerm adds floating and split terminals, with shortcuts for creating and navigating them. Claude Code and OpenCode each have their own editor integration. |
