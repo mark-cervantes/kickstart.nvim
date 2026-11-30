@@ -1,5 +1,14 @@
 # Installed engineering workflows
 
+## Pick a view by the question you need answered
+
+| Question | Where to look |
+| --- | --- |
+| Which checkout am I about to change? | Read the path and branch in the agent pane title. Before a handoff, the editable draft shows the workspace, source, and task. |
+| What changed, and what am I about to commit? | `Space d w` opens the working-tree diff. `Space g g`, then `2` in LazyGit, lets you inspect staged and unstaged changes before committing. |
+| What evidence supports “fixed”? | `:CheckOutput` shows the last completed check’s command, directory, exit status, and output in this worktree. `Space c l` repeats it. A passing check only establishes what that command tested. |
+| Which changes have I already reviewed? | `Space r s` resumes the commit review queue. `Space r d` records progress through the current commit; simply browsing does not mark it reviewed. |
+
 ## 1. Keep the agent and Git view while moving between files
 
 `Space a o` toggles OpenCode; `Space g g` opens LazyGit. Both are scoped to
