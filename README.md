@@ -1,9 +1,15 @@
 # Mark’s Neovim workbench
 
-Built on [nvim-lua/kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim),
-this setup brings coding agents, editing, and Git review into one Neovim session.
-Work with Claude Code or OpenCode beside your code, inspect changes inline, and
-explore commits in temporary Git worktrees.
+My starting point for an AI-native editor is **visibility into the engineering
+work**. When an agent says “fixed,” I want to see which checkout it worked in,
+read the patch, rerun the check that originally failed, and decide which hunks
+to commit. That evidence should be available even after I close the chat.
+
+This fork of [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim) puts
+those answers in the editor: pane titles identify the worktree, Diffview and
+LazyGit show the changes, and `:CheckOutput` shows what the last check actually
+ran and how it exited. Claude Code and OpenCode are two ways to do the work;
+the same review tools apply when I write the patch myself.
 
 The original annotated setup lives in [`init.lua`](init.lua); fork-specific
 plugins and workflows live in [`lua/custom/`](lua/custom/).
