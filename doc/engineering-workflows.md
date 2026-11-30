@@ -11,6 +11,10 @@
 
 ## 1. Keep the agent and Git view while moving between files
 
+For parallel implementation, start with the [two-task worktree walkthrough](worktree-sessions.md):
+adopt or create each checkout, delegate, inspect the live diff, verify, integrate,
+then retire it. Use a temporary commit worktree for historical investigation.
+
 `Space a o` toggles OpenCode; `Space g g` opens LazyGit. Both are scoped to
 the Git worktree. Moving from source to tests keeps the terminal; opening the
 same file in a second worktree gives it a separate terminal. See the
