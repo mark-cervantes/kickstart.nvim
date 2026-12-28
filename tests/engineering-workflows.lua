@@ -8,7 +8,12 @@ local function run()
     return vim.trim(result.stdout)
   end
   git('init', '-q')
-  vim.fn.writefile({ 'line one', 'line two', 'line three' }, root .. '/example.txt')
+  local first = root .. '/example.txt'
+  local second = root .. '/second file.txt'
+  local third = root .. '/changed later.txt'
+  vim.fn.writefile({ 'line one', 'line two', 'line three' }, first)
+  vim.fn.writefile({ 'second original' }, second)
+  vim.fn.writefile({ 'third original' }, third)
   git('add', 'example.txt')
   git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'base')
   vim.cmd.edit(vim.fn.fnameescape(root .. '/example.txt'))
@@ -84,6 +89,43 @@ local function run()
   vim.cmd.ReviewDiff('stack-parent')
   assert(require('diffview.lib').get_current_view(), 'real Diffview did not open')
   vim.cmd.DiffviewClose()
+
+  local code_tab = vim.api.nvim_get_current_tabpage()
+  vim.fn.writefile({ '/passed', '/gate' }, root .. '/.git/info/exclude', 'a')
+  vim.fn.writefile({ 'line one', 'line two', 'line three', 'first change' }, first)
+  vim.fn.writefile({ 'second change' }, second)
+  vim.cmd.edit(vim.fn.fnameescape(first))
+  local function press(lhs)
+    vim.api.nvim_feedkeys(vim.keycode(lhs), 'mx', false)
+  end
+  local diff_lib = require 'diffview.lib'
+  local function wait_for_diff(path)
+    assert(vim.wait(4000, function()
+      local view = diff_lib.get_current_view()
+      return view and view.cur_entry and view.cur_entry.absolute_path == path and view.cur_entry.opened
+    end), 'wrong file in Diffview: expected ' .. path)
+  end
+
+  press '<Space>dw'
+  local diff_tab = vim.api.nvim_get_current_tabpage()
+  wait_for_diff(first)
+  press '<Tab>'
+  wait_for_diff(second)
+  press '<Space>dw'
+  assert(vim.api.nvim_get_current_tabpage() == code_tab)
+  assert(vim.api.nvim_buf_get_name(0) == second, 'toggle returned to the original file instead of the selected diff')
+  assert(not vim.wo.diff, 'live editor window retained diff mode')
+  press '<Space>dw'
+  assert(vim.api.nvim_get_current_tabpage() == diff_tab, 'toggle opened another Diffview tab')
+  wait_for_diff(second)
+  press '<Space>dw'
+
+  vim.fn.writefile({ 'new change' }, third)
+  vim.cmd.edit(vim.fn.fnameescape(third))
+  press '<Space>dw'
+  wait_for_diff(third)
+  press '<Space>dq'
+  vim.cmd.edit(vim.fn.fnameescape(first))
 
   local bin = root .. '/bin'
   vim.fn.mkdir(bin)
