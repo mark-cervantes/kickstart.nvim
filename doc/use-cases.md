@@ -60,9 +60,11 @@ Native alternatives are included below.
    choose the implementer and preview the task before transferring it.
    Request changes without staging or committing.
    In a right-hand agent terminal, `Ctrl+h` returns to the editor on the left.
-4. Run the acceptance examples. `Space d w` is for reading the patch across
-   files; use `Ctrl+w` then `=` if an added/deleted file leaves the panes awkward.
-   `Space d q` closes Diffview.
+4. Run the acceptance examples. `Space d w` toggles between your code layout
+   and the working-tree diff, keeping both tabs open. In the diff, `gf` jumps
+   to the selected file on disk for editing and diagnostics. `Ctrl+h` / `Ctrl+l`
+   move between splits within either tab; `Ctrl+w` then `h` / `l` also works.
+   Use `Ctrl+w` then `=` to rebalance the diff panes, or `Space d q` to close Diffview.
 5. `Space g g` opens LazyGit. Press `2` for **Files**, `j`/`k` to select,
    `Enter` for interactive staging, `a` to switch hunk/line selection, and
    `Space` in the unstaged pane to stage just the selection. In the Files list
